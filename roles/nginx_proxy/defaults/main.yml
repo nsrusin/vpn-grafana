@@ -1,0 +1,19 @@
+---
+nginx_proxy_image: s1ncher/nginx-proxy:1.31.1
+nginx_proxy_container_name: vpn-nginx-proxy
+nginx_proxy_base_dir: /opt/nginx-proxy
+
+nginx_proxy_domain: "{{ hostvars[monitoring_server_host].ansible_host }}"
+nginx_proxy_upstream: "http://127.0.0.1:{{ grafana_port }}"
+nginx_proxy_acme_email: "{{ vault_acme_email | default('admin@example.com') }}"
+nginx_proxy_acme_staging: false
+
+nginx_proxy_acme_volume: vpn-nginx-acme
+nginx_proxy_modules_loaded: ngx_http_brotli_filter
+nginx_proxy_ipv6: false
+nginx_proxy_reject_unknown_tls: "{{ not nginx_proxy_sni_mux | bool }}"
+
+# 443 на nl4 занят Amnezia Xray — включаем SNI-маршрутизацию.
+nginx_proxy_sni_mux: true
+nginx_proxy_xray_container: amnezia-xray
+nginx_proxy_xray_backend_port: 8444

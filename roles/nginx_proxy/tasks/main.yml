@@ -1,0 +1,111 @@
+---
+- name: Nginx proxy | Ensure base directory exists
+  ansible.builtin.file:
+    path: "{{ nginx_proxy_base_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Nginx proxy | Ensure config directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ nginx_proxy_base_dir }}/user_conf.d"
+    - "{{ nginx_proxy_base_dir }}/stream.d"
+
+- name: Nginx proxy | Deploy Grafana reverse proxy config
+  ansible.builtin.template:
+    src: user_conf.d/grafana.conf.j2
+    dest: "{{ nginx_proxy_base_dir }}/user_conf.d/grafana.conf"
+    mode: "0644"
+
+- name: Nginx proxy | Deploy SNI stream mux for shared :443
+  ansible.builtin.template:
+    src: stream.d/sni.conf.j2
+    dest: "{{ nginx_proxy_base_dir }}/stream.d/sni.conf"
+    mode: "0644"
+  when: nginx_proxy_sni_mux | bool
+
+- name: Nginx proxy | Remove stream placeholder when SNI mux enabled
+  ansible.builtin.file:
+    path: "{{ nginx_proxy_base_dir }}/stream.d/00-placeholder.conf"
+    state: absent
+  when: nginx_proxy_sni_mux | bool
+
+- name: Nginx proxy | Remove SNI stream mux config when disabled
+  ansible.builtin.file:
+    path: "{{ nginx_proxy_base_dir }}/stream.d/sni.conf"
+    state: absent
+  when: not nginx_proxy_sni_mux | bool
+
+- name: Nginx proxy | Ensure stream placeholder when SNI mux disabled
+  ansible.builtin.copy:
+    content: "# no stream routes\n"
+    dest: "{{ nginx_proxy_base_dir }}/stream.d/00-placeholder.conf"
+    mode: "0644"
+  when: not nginx_proxy_sni_mux | bool
+
+- name: Nginx proxy | Inspect Amnezia Xray container
+  community.docker.docker_container_info:
+    name: "{{ nginx_proxy_xray_container }}"
+  register: nginx_proxy_xray_info
+  when: nginx_proxy_sni_mux | bool
+
+- name: Nginx proxy | Remap Amnezia Xray to localhost backend port
+  when:
+    - nginx_proxy_sni_mux | bool
+    - nginx_proxy_xray_info.exists | default(false)
+  block:
+    - name: Nginx proxy | Stop Amnezia Xray before port remap
+      community.docker.docker_container:
+        name: "{{ nginx_proxy_xray_container }}"
+        state: stopped
+
+    - name: Nginx proxy | Recreate Amnezia Xray on 127.0.0.1:{{ nginx_proxy_xray_backend_port }}
+      community.docker.docker_container:
+        name: "{{ nginx_proxy_xray_container }}"
+        image: "{{ nginx_proxy_xray_info.container.Config.Image }}"
+        state: started
+        restart_policy: "{{ nginx_proxy_xray_info.container.HostConfig.RestartPolicy.Name }}"
+        network_mode: "{{ nginx_proxy_xray_info.container.HostConfig.NetworkMode }}"
+        published_ports:
+          - "127.0.0.1:{{ nginx_proxy_xray_backend_port }}:443"
+
+- name: Nginx proxy | Pull image
+  community.docker.docker_image:
+    name: "{{ nginx_proxy_image }}"
+    source: pull
+    force_source: true
+
+- name: Nginx proxy | Ensure ACME volume exists
+  community.docker.docker_volume:
+    name: "{{ nginx_proxy_acme_volume }}"
+    state: present
+
+- name: Nginx proxy | Start reverse proxy container
+  community.docker.docker_container:
+    name: "{{ nginx_proxy_container_name }}"
+    image: "{{ nginx_proxy_image }}"
+    state: started
+    restart_policy: unless-stopped
+    network_mode: host
+    env:
+      ACME_EMAIL: "{{ nginx_proxy_acme_email }}"
+      ACME_STAGING: "{{ '1' if nginx_proxy_acme_staging | bool else '0' }}"
+      NGX_MODULES_LOADED: "{{ nginx_proxy_modules_loaded }}"
+      NGX_IPV6_ENABLED: "{{ 'true' if nginx_proxy_ipv6 | default(false) | bool else 'false' }}"
+      NGX_LEVYUE_SITES_REJECTED: "{{ 'true' if nginx_proxy_reject_unknown_tls | default(true) | bool else 'false' }}"
+    volumes:
+      - "{{ nginx_proxy_acme_volume }}:/var/cache/nginx/acme-letsencrypt"
+      - "{{ nginx_proxy_base_dir }}/user_conf.d:/etc/nginx/user_conf.d:ro"
+      - "{{ nginx_proxy_base_dir }}/stream.d:/etc/nginx/stream.d:ro"
+    recreate: true
+
+- name: Nginx proxy | Show HTTPS URL
+  ansible.builtin.debug:
+    msg:
+      - "Grafana HTTPS: https://{{ nginx_proxy_domain }}/"
+      - "ACME domain: {{ nginx_proxy_domain }}"
+      - "Upstream: {{ nginx_proxy_upstream }}"
+      - "SNI mux: {{ nginx_proxy_sni_mux | bool }} (Xray -> 127.0.0.1:{{ nginx_proxy_xray_backend_port }})"

@@ -1,0 +1,33 @@
+---
+- name: Monitoring | Pull node_exporter image
+  community.docker.docker_image:
+    name: "{{ node_exporter_image }}"
+    source: pull
+
+- name: Monitoring | Ensure node_exporter container
+  community.docker.docker_container:
+    name: "{{ node_exporter_container_name }}"
+    image: "{{ node_exporter_image }}"
+    state: started
+    restart_policy: unless-stopped
+    network_mode: host
+    pid_mode: host
+    recreate: false
+    volumes:
+      - /:/host:ro,rslave
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=:{{ node_exporter_port }}
+      - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
+
+- name: Monitoring | Allow node_exporter from monitoring server
+  community.general.ufw:
+    rule: allow
+    port: "{{ node_exporter_port }}"
+    proto: tcp
+    from_ip: "{{ hostvars[monitoring_server_host].ansible_host }}"
+  when:
+    - monitoring_ufw_manage | bool
+    - monitoring_ufw_enabled | bool
+    - inventory_hostname != monitoring_server_host
+  notify: Reload UFW

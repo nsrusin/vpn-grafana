@@ -1,0 +1,10 @@
+map $ssl_preread_server_name $https_backend {
+    {{ nginx_proxy_domain }} 127.0.0.1:8443;
+    default                  127.0.0.1:{{ nginx_proxy_xray_backend_port }};
+}
+
+server {
+    listen 443;
+    ssl_preread on;
+    proxy_pass $https_backend;
+}

@@ -1,0 +1,28 @@
+---
+timezone: Europe/Amsterdam
+
+monitoring_base_dir: /opt/monitoring
+monitoring_compose_dir: "{{ monitoring_base_dir }}/compose"
+
+prometheus_image: prom/prometheus:v3.12.0
+grafana_image: grafana/grafana:13.0.1
+node_exporter_image: prom/node-exporter:v1.11.1
+
+prometheus_port: 9090
+grafana_port: 3000
+
+monitoring_grafana_admin_user: "{{ vault_grafana_admin_user }}"
+monitoring_grafana_admin_password: "{{ vault_grafana_admin_password }}"
+monitoring_prometheus_user: "{{ vault_prometheus_user }}"
+monitoring_prometheus_password: "{{ vault_prometheus_password }}"
+
+monitoring_ufw_manage: false
+
+# Prometheus/Grafana только на monitoring_server_host; node_exporter — на всех vpn.
+monitoring_server_host: nl4
+monitoring_monitored_group: vpn
+node_exporter_port: 9100
+
+nginx_proxy_image: s1ncher/nginx-proxy:1.31.1
+nginx_proxy_acme_email: "{{ vault_acme_email }}"
+grafana_root_url: "https://{{ hostvars[monitoring_server_host].ansible_host }}/"

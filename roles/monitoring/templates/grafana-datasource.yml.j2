@@ -1,0 +1,17 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    basicAuth: true
+    basicAuthUser: "{{ monitoring_prometheus_user }}"
+    jsonData:
+      httpMethod: POST
+      timeInterval: 15s
+    secureJsonData:
+      basicAuthPassword: "{{ monitoring_prometheus_password }}"

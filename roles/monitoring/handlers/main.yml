@@ -1,0 +1,10 @@
+---
+- name: Restart monitoring stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ monitoring_compose_dir }}"
+    state: restarted
+
+- name: Reload UFW
+  community.general.ufw:
+    state: reloaded
+  when: monitoring_ufw_manage | bool

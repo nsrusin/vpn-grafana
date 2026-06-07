@@ -1,0 +1,22 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - localhost:9090
+    basic_auth:
+      username: "{{ monitoring_prometheus_user }}"
+      password: "{{ monitoring_prometheus_password }}"
+
+  - job_name: node
+    static_configs:
+{% for host in groups[monitoring_monitored_group | default('vpn')] | sort %}
+      - targets:
+          - "{{ 'host.docker.internal' if host == monitoring_server_host else hostvars[host].ansible_host }}:{{ node_exporter_port }}"
+        labels:
+          instance: "{{ host }}"
+          host: "{{ hostvars[host].ansible_host }}"
+{% endfor %}

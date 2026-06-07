@@ -1,0 +1,13 @@
+---
+- name: VPN monitoring
+  hosts: vpn
+  become: true
+  roles:
+    - role: monitoring
+
+- name: HTTPS reverse proxy (Grafana)
+  hosts: monitoring
+  become: true
+  tags: [nginx, nginx_proxy, https]
+  roles:
+    - role: nginx_proxy

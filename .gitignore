@@ -1,0 +1,4 @@
+.vp
+.ansible
+*.log
+*.tmp

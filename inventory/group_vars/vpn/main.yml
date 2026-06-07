@@ -1,0 +1,11 @@
+---
+# Password-auth over SSH: отключаем multiplexing/pipelining — иначе бывают
+# пустые ошибки «Data could not be sent to remote host» со sshpass.
+ansible_pipelining: false
+ansible_ssh_common_args: >-
+  -o ControlMaster=no
+  -o ControlPersist=no
+  -o IdentitiesOnly=yes
+  -o PubkeyAuthentication=no
+  -o PreferredAuthentications=password
+  -o KbdInteractiveAuthentication=no

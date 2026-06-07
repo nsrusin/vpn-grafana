@@ -1,0 +1,110 @@
+---
+- name: Monitoring | Deploy Prometheus/Grafana stack
+  when: inventory_hostname in groups[monitoring_group | default('monitoring')]
+  block:
+    - name: Monitoring | Ensure base directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ monitoring_base_dir }}"
+        - "{{ monitoring_compose_dir }}"
+        - "{{ monitoring_compose_dir }}/prometheus"
+        - "{{ monitoring_compose_dir }}/grafana/provisioning/datasources"
+        - "{{ monitoring_compose_dir }}/grafana/provisioning/dashboards"
+
+    - name: Monitoring | Deploy Prometheus config
+      ansible.builtin.template:
+        src: prometheus.yml.j2
+        dest: "{{ monitoring_compose_dir }}/prometheus/prometheus.yml"
+        mode: "0644"
+      notify: Restart monitoring stack
+
+    - name: Monitoring | Install htpasswd utility
+      ansible.builtin.apt:
+        name: apache2-utils
+        state: present
+
+    - name: Monitoring | Generate Prometheus basic auth hash
+      ansible.builtin.command:
+        argv:
+          - htpasswd
+          - -nbBC
+          - "10"
+          - "{{ monitoring_prometheus_user }}"
+          - "{{ monitoring_prometheus_password }}"
+      register: monitoring_prom_htpasswd
+      no_log: true
+      changed_when: false
+
+    - name: Monitoring | Deploy Prometheus web auth config
+      ansible.builtin.copy:
+        content: |
+          basic_auth_users:
+            {{ monitoring_prometheus_user }}: {{ monitoring_prom_htpasswd.stdout.split(':', 1)[1] }}
+        dest: "{{ monitoring_compose_dir }}/prometheus/web.yml"
+        mode: "0644"
+      notify: Restart monitoring stack
+
+    - name: Monitoring | Deploy Grafana datasource
+      ansible.builtin.template:
+        src: grafana-datasource.yml.j2
+        dest: "{{ monitoring_compose_dir }}/grafana/provisioning/datasources/prometheus.yml"
+        mode: "0644"
+      notify: Restart monitoring stack
+
+    - name: Monitoring | Deploy Grafana dashboard provider
+      ansible.builtin.template:
+        src: grafana-dashboard-provider.yml.j2
+        dest: "{{ monitoring_compose_dir }}/grafana/provisioning/dashboards/provider.yml"
+        mode: "0644"
+      notify: Restart monitoring stack
+
+    - name: Monitoring | Deploy host overview dashboard
+      ansible.builtin.copy:
+        src: dashboards/host-overview.json
+        dest: "{{ monitoring_compose_dir }}/grafana/provisioning/dashboards/host-overview.json"
+        mode: "0644"
+      notify: Restart monitoring stack
+
+    - name: Monitoring | Deploy docker compose file
+      ansible.builtin.template:
+        src: docker-compose.yml.j2
+        dest: "{{ monitoring_compose_dir }}/docker-compose.yml"
+        mode: "0644"
+      notify: Restart monitoring stack
+
+    - name: Monitoring | Pull container images
+      community.docker.docker_image:
+        name: "{{ item }}"
+        source: pull
+      loop:
+        - "{{ prometheus_image }}"
+        - "{{ grafana_image }}"
+
+    - name: Monitoring | Start monitoring stack
+      community.docker.docker_compose_v2:
+        project_src: "{{ monitoring_compose_dir }}"
+        state: present
+      register: monitoring_compose
+
+    - name: Monitoring | Open Grafana port in UFW
+      community.general.ufw:
+        rule: allow
+        port: "{{ grafana_port }}"
+        proto: tcp
+      when:
+        - monitoring_ufw_manage | bool
+        - monitoring_ufw_enabled | bool
+      notify: Reload UFW
+
+    - name: Monitoring | Open Prometheus port in UFW
+      community.general.ufw:
+        rule: allow
+        port: "{{ prometheus_port }}"
+        proto: tcp
+      when:
+        - monitoring_ufw_manage | bool
+        - monitoring_ufw_enabled | bool
+      notify: Reload UFW

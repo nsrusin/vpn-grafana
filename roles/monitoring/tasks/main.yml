@@ -1,0 +1,30 @@
+---
+- name: Monitoring | Import OS update tasks
+  ansible.builtin.import_tasks: os_update.yml
+  tags: [os, update]
+
+- name: Monitoring | Import Docker tasks
+  ansible.builtin.import_tasks: docker.yml
+  tags: [docker]
+
+- name: Monitoring | Import node exporter tasks
+  ansible.builtin.import_tasks: node_exporter.yml
+  tags: [node_exporter]
+
+- name: Monitoring | Import stack deployment tasks
+  ansible.builtin.import_tasks: stack.yml
+  tags: [monitoring, prometheus, grafana]
+
+- name: Monitoring | Show access credentials
+  ansible.builtin.debug:
+    msg:
+      - "=== Monitoring credentials (central server {{ inventory_hostname }} / {{ ansible_host }}) ==="
+      - "Grafana:   http://{{ ansible_host }}:{{ grafana_port }}/"
+      - "  login:    {{ monitoring_grafana_admin_user }}"
+      - "  password: {{ monitoring_grafana_admin_password }}"
+      - "Prometheus: http://{{ ansible_host }}:{{ prometheus_port }}/"
+      - "  login:    {{ monitoring_prometheus_user }}"
+      - "  password: {{ monitoring_prometheus_password }}"
+      - "Monitored VPN hosts: {{ groups[monitoring_monitored_group | default('vpn')] | join(', ') }}"
+  when: inventory_hostname in groups[monitoring_group | default('monitoring')]
+  tags: [monitoring, credentials, always]

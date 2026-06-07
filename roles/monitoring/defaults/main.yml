@@ -1,0 +1,39 @@
+---
+monitoring_base_dir: /opt/monitoring
+monitoring_compose_dir: "{{ monitoring_base_dir }}/compose"
+
+prometheus_image: prom/prometheus:v3.12.0
+grafana_image: grafana/grafana:13.0.1
+node_exporter_image: prom/node-exporter:v1.11.1
+
+prometheus_port: 9090
+grafana_port: 3000
+node_exporter_port: 9100
+
+monitoring_group: monitoring
+monitoring_server_host: nl4
+monitoring_monitored_group: vpn
+
+node_exporter_container_name: vpn-node-exporter
+
+prometheus_retention: 15d
+
+monitoring_grafana_admin_user: admin
+monitoring_grafana_admin_password: changeme
+monitoring_prometheus_user: admin
+monitoring_prometheus_password: changeme
+
+monitoring_ufw_manage: false
+monitoring_ufw_enabled: false
+
+docker_install: true
+docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-compose-plugin
+
+docker_apt_gpg_key: https://download.docker.com/linux/{{ ansible_distribution | lower }}/gpg
+docker_apt_repository: "deb [arch={{ 'amd64' if ansible_architecture == 'x86_64' else ansible_architecture }}] https://download.docker.com/linux/{{ ansible_distribution | lower }} {{ ansible_distribution_release }} stable"
+
+os_update_upgrade: dist

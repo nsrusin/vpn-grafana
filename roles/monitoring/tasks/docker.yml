@@ -1,0 +1,39 @@
+---
+- name: Monitoring | Check if Docker is installed
+  ansible.builtin.command: docker --version
+  register: monitoring_docker_check
+  changed_when: false
+  failed_when: false
+
+- name: Monitoring | Add Docker apt key
+  ansible.builtin.apt_key:
+    url: "{{ docker_apt_gpg_key }}"
+    state: present
+  when:
+    - docker_install | bool
+    - monitoring_docker_check.rc != 0
+
+- name: Monitoring | Add Docker apt repository
+  ansible.builtin.apt_repository:
+    repo: "{{ docker_apt_repository }}"
+    state: present
+    filename: docker
+  when:
+    - docker_install | bool
+    - monitoring_docker_check.rc != 0
+
+- name: Monitoring | Install Docker packages
+  ansible.builtin.apt:
+    name: "{{ docker_packages }}"
+    state: present
+    update_cache: true
+  when:
+    - docker_install | bool
+    - monitoring_docker_check.rc != 0
+
+- name: Monitoring | Ensure Docker service is running
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+  when: docker_install | bool
