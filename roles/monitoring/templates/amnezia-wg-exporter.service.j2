@@ -1,0 +1,19 @@
+[Unit]
+Description=AmneziaWG Prometheus exporter
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 {{ amnezia_wg_exporter_script }}
+Environment=CONTAINERS_CONFIG={{ amnezia_vpn_containers_config }}
+Environment=EXPORTER_LISTEN=0.0.0.0
+Environment=EXPORTER_PORT={{ amnezia_wg_exporter_port }}
+Environment=PEER_NAMES_FILE={{ amnezia_wg_peer_names_file }}
+Environment=AMNEZIA_USE_CLIENTS_TABLE={{ amnezia_wg_use_clients_table | lower }}
+Environment=MAX_PEER_BITRATE={{ amnezia_vpn_max_peer_bitrate }}
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

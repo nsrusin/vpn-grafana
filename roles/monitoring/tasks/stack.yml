@@ -68,6 +68,13 @@
         mode: "0644"
       notify: Restart monitoring stack
 
+    - name: Monitoring | Deploy Amnezia VPN dashboard
+      ansible.builtin.copy:
+        src: dashboards/amnezia-vpn.json
+        dest: "{{ monitoring_compose_dir }}/grafana/provisioning/dashboards/amnezia-vpn.json"
+        mode: "0644"
+      notify: Restart monitoring stack
+
     - name: Monitoring | Deploy docker compose file
       ansible.builtin.template:
         src: docker-compose.yml.j2

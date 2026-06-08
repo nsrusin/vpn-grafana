@@ -1,0 +1,57 @@
+---
+- name: Monitoring | Deploy AmneziaWG exporter
+  when: amnezia_wg_exporter_enabled | default(false) | bool
+  block:
+    - name: Monitoring | Ensure exporter directory exists
+      ansible.builtin.file:
+        path: "{{ monitoring_base_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Monitoring | Deploy AmneziaWG exporter script
+      ansible.builtin.copy:
+        src: amnezia-wg-exporter.py
+        dest: "{{ amnezia_wg_exporter_script }}"
+        mode: "0755"
+      notify: Restart AmneziaWG exporter
+
+    - name: Monitoring | Deploy AmneziaWG peer name mapping
+      ansible.builtin.copy:
+        content: "{{ amnezia_wg_peer_names | default({}) | to_nice_json }}\n"
+        dest: "{{ amnezia_wg_peer_names_file }}"
+        mode: "0644"
+      notify: Restart AmneziaWG exporter
+
+    - name: Monitoring | Deploy Amnezia VPN containers config
+      ansible.builtin.copy:
+        content: "{{ amnezia_vpn_containers | to_nice_json }}\n"
+        dest: "{{ amnezia_vpn_containers_config }}"
+        mode: "0644"
+      notify: Restart AmneziaWG exporter
+
+    - name: Monitoring | Deploy AmneziaWG exporter systemd unit
+      ansible.builtin.template:
+        src: amnezia-wg-exporter.service.j2
+        dest: /etc/systemd/system/amnezia-wg-exporter.service
+        mode: "0644"
+      notify:
+        - Reload systemd
+        - Restart AmneziaWG exporter
+
+    - name: Monitoring | Enable and start AmneziaWG exporter
+      ansible.builtin.systemd:
+        name: amnezia-wg-exporter
+        enabled: true
+        state: started
+        daemon_reload: true
+
+    - name: Monitoring | Allow AmneziaWG exporter from monitoring server
+      community.general.ufw:
+        rule: allow
+        port: "{{ amnezia_wg_exporter_port }}"
+        proto: tcp
+        from_ip: "{{ hostvars[monitoring_server_host].ansible_host }}"
+      when:
+        - monitoring_ufw_manage | bool
+        - monitoring_ufw_enabled | bool
+      notify: Reload UFW

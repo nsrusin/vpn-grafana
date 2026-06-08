@@ -86,7 +86,7 @@
           "color": {
             "mode": "palette-classic"
           },
-          "unit": "Bps"
+          "unit": "Mbits"
         },
         "overrides": []
       },
@@ -99,18 +99,28 @@
       "id": 3,
       "options": {
         "legend": {
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom"
         }
       },
       "targets": [
         {
-          "expr": "rate(node_network_receive_bytes_total{device!~\"lo|docker.*|veth.*|br-.*\", instance=\"$instance\"}[5m])",
-          "legendFormat": "{{device}} RX",
+          "expr": "rate(node_network_receive_bytes_total{device=\"enp0s5\", instance=\"$instance\"}[5m]) * 8",
+          "legendFormat": "RX",
           "refId": "A"
+        },
+        {
+          "expr": "rate(node_network_transmit_bytes_total{device=\"enp0s5\", instance=\"$instance\"}[5m]) * 8",
+          "legendFormat": "TX",
+          "refId": "B"
+        },
+        {
+          "expr": "(rate(node_network_receive_bytes_total{device=\"enp0s5\", instance=\"$instance\"}[5m]) + rate(node_network_transmit_bytes_total{device=\"enp0s5\", instance=\"$instance\"}[5m])) * 8",
+          "legendFormat": "RX+TX total",
+          "refId": "C"
         }
       ],
-      "title": "Network receive (by interface)",
+      "title": "WAN uplink (enp0s5)",
       "type": "timeseries"
     },
     {
@@ -123,7 +133,7 @@
           "color": {
             "mode": "palette-classic"
           },
-          "unit": "Bps"
+          "unit": "Mbits"
         },
         "overrides": []
       },
@@ -136,18 +146,139 @@
       "id": 4,
       "options": {
         "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "expr": "rate(node_network_receive_bytes_total{device=\"amn0\", instance=\"$instance\"}[5m]) * 8",
+          "legendFormat": "RX",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(node_network_transmit_bytes_total{device=\"amn0\", instance=\"$instance\"}[5m]) * 8",
+          "legendFormat": "TX",
+          "refId": "B"
+        }
+      ],
+      "title": "VPN bridge (amn0)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "Mbits"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "id": 9,
+      "options": {
+        "legend": {
           "displayMode": "table",
           "placement": "bottom"
         }
       },
       "targets": [
         {
-          "expr": "rate(node_network_transmit_bytes_total{device!~\"lo|docker.*|veth.*|br-.*\", instance=\"$instance\"}[5m])",
+          "expr": "rate(node_network_receive_bytes_total{device=~\"enp0s5|amn0|veth.*\", instance=\"$instance\"}[5m]) * 8",
+          "legendFormat": "{{device}} RX",
+          "refId": "A"
+        }
+      ],
+      "title": "Network receive (VPN path)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "Mbits"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "id": 10,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "expr": "rate(node_network_transmit_bytes_total{device=~\"enp0s5|amn0|veth.*\", instance=\"$instance\"}[5m]) * 8",
           "legendFormat": "{{device}} TX",
           "refId": "A"
         }
       ],
-      "title": "Network transmit (by interface)",
+      "title": "Network transmit (VPN path)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "Mbits"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "id": 11,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(node_network_receive_bytes_total{device=~\"veth.*\", instance=\"$instance\"}[5m])) * 8",
+          "legendFormat": "veth RX total",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(node_network_transmit_bytes_total{device=~\"veth.*\", instance=\"$instance\"}[5m])) * 8",
+          "legendFormat": "veth TX total",
+          "refId": "B"
+        }
+      ],
+      "title": "Docker veth aggregate",
       "type": "timeseries"
     },
     {
@@ -168,7 +299,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 16
+        "y": 30
       },
       "id": 5,
       "targets": [
@@ -199,7 +330,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 16
+        "y": 30
       },
       "id": 6,
       "targets": [
@@ -235,7 +366,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 24
+        "y": 38
       },
       "id": 7,
       "targets": [
@@ -276,7 +407,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 24
+        "y": 38
       },
       "id": 8,
       "targets": [
@@ -335,5 +466,5 @@
   "timezone": "browser",
   "title": "VPN Host Overview",
   "uid": "vpn-host-overview",
-  "version": 1
+  "version": 2
 }

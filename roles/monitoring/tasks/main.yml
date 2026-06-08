@@ -11,6 +11,10 @@
   ansible.builtin.import_tasks: node_exporter.yml
   tags: [node_exporter]
 
+- name: Monitoring | Import AmneziaWG exporter tasks
+  ansible.builtin.import_tasks: amnezia_exporter.yml
+  tags: [amnezia_exporter, monitoring]
+
 - name: Monitoring | Import stack deployment tasks
   ansible.builtin.import_tasks: stack.yml
   tags: [monitoring, prometheus, grafana]

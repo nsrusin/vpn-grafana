@@ -16,6 +16,16 @@ monitoring_monitored_group: vpn
 
 node_exporter_container_name: vpn-node-exporter
 
+amnezia_wg_exporter_enabled: false
+amnezia_wg_exporter_port: 9101
+amnezia_wg_exporter_script: "{{ monitoring_base_dir }}/amnezia-wg-exporter.py"
+amnezia_wg_peer_names_file: "{{ monitoring_base_dir }}/amnezia-wg-peers.json"
+amnezia_vpn_containers_config: "{{ monitoring_base_dir }}/amnezia-vpn-containers.json"
+amnezia_wg_use_clients_table: true
+amnezia_vpn_max_peer_bitrate: 262144000
+amnezia_wg_peer_names: {}
+amnezia_vpn_containers: []
+
 prometheus_retention: 15d
 
 monitoring_grafana_admin_user: admin

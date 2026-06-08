@@ -1,4 +1,14 @@
 ---
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Restart AmneziaWG exporter
+  ansible.builtin.systemd:
+    name: amnezia-wg-exporter
+    state: restarted
+  when: amnezia_wg_exporter_enabled | default(false) | bool
+
 - name: Restart monitoring stack
   community.docker.docker_compose_v2:
     project_src: "{{ monitoring_compose_dir }}"

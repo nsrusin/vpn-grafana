@@ -20,3 +20,17 @@ scrape_configs:
           instance: "{{ host }}"
           host: "{{ hostvars[host].ansible_host }}"
 {% endfor %}
+
+{% if groups[monitoring_monitored_group | default('vpn')] | map('extract', hostvars, 'amnezia_wg_exporter_enabled') | select('equalto', true) | list | length > 0 %}
+  - job_name: amnezia-wg
+    static_configs:
+{% for host in groups[monitoring_monitored_group | default('vpn')] | sort %}
+{% if hostvars[host].amnezia_wg_exporter_enabled | default(false) %}
+      - targets:
+          - "{{ 'host.docker.internal' if host == monitoring_server_host else hostvars[host].ansible_host }}:{{ hostvars[host].amnezia_wg_exporter_port | default(amnezia_wg_exporter_port) }}"
+        labels:
+          instance: "{{ host }}"
+          host: "{{ hostvars[host].ansible_host }}"
+{% endif %}
+{% endfor %}
+{% endif %}

@@ -5,7 +5,7 @@
 | Хост | Роль |
 |------|------|
 | **nl4** (`nl4.neckit.ru`) | Prometheus + Grafana + Node Exporter + **HTTPS nginx** |
-| **nj** (`78.111.88.57`) | только Node Exporter |
+| **nj** (`nj.neckit.ru`) | только Node Exporter |
 
 Prometheus на nl4 собирает метрики с обоих серверов. В Grafana на дашборде выбирается VPN-хост (переменная **VPN host**).
 
