@@ -99,6 +99,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
+      "description": "Состояние amnezia-wg-exporter на выбранном VPN-хосте: удалось ли на последнем опросе прочитать статистику из Docker-контейнеров AmneziaWG.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -119,10 +120,55 @@
           },
           "unit": "short"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Exporter"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "0": {
+                        "color": "red",
+                        "index": 0,
+                        "text": "Error"
+                      },
+                      "1": {
+                        "color": "green",
+                        "index": 1,
+                        "text": "OK"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "Peers|Online|Containers"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
-        "h": 4,
+        "h": 10,
         "w": 6,
         "x": 0,
         "y": 12
@@ -131,8 +177,8 @@
       "options": {
         "colorMode": "value",
         "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
+        "justifyMode": "center",
+        "orientation": "vertical",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -140,16 +186,31 @@
           "fields": "",
           "values": false
         },
-        "textMode": "auto"
+        "textMode": "value_and_name"
       },
       "targets": [
         {
           "expr": "amnezia_vpn_scrape_success{instance=\"$instance\"}",
-          "legendFormat": "scrape",
+          "legendFormat": "Exporter",
           "refId": "A"
+        },
+        {
+          "expr": "count(amnezia_vpn_peer_receive_bytes_total{instance=\"$instance\"})",
+          "legendFormat": "Peers",
+          "refId": "B"
+        },
+        {
+          "expr": "count(amnezia_vpn_peer_latest_handshake_seconds{instance=\"$instance\"} > (time() - 180))",
+          "legendFormat": "Online",
+          "refId": "C"
+        },
+        {
+          "expr": "count(count by (container) (amnezia_vpn_peer_receive_bytes_total{instance=\"$instance\"}))",
+          "legendFormat": "Containers",
+          "refId": "D"
         }
       ],
-      "title": "Exporter status",
+      "title": "Exporter health",
       "type": "stat"
     },
     {
@@ -476,5 +537,5 @@
   "timezone": "browser",
   "title": "Amnezia VPN Clients",
   "uid": "amnezia-vpn-clients",
-  "version": 8
+  "version": 9
 }
