@@ -5,7 +5,15 @@ map $http_upgrade $connection_upgrade {
 
 server {
     listen 80;
-    server_name {{ nginx_proxy_domain }};
+    server_name {{ nginx_proxy_domain }} localhost 127.0.0.1;
+
+    location '/nginx_status' {
+        stub_status;
+        access_log off;
+        log_not_found off;
+        allow 127.0.0.1;
+        deny all;
+    }
 
     location = /nginx-health {
         access_log off;
